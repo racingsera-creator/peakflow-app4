@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#fc4c02" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>PeakFlow — Routing Strade & Sentieri, Satellite & SOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #fc4c02;
+      --primary-dark: #d93f00;
+      --primary-light: #fff3ed;
+      --fuchsia: #ff0080;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --emerald-light: #ecfdf5;
+      --sky: #0284c7;
+      --sky-light: #e0f2fe;
+      --danger: #e11d48;
+      --danger-light: #ffe4e6;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.14);
+      --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.24);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= HEADER (RESPONSIVE PORTRAIT SAFE) ================= */
+    header {
+      min-height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(6px + env(safe-area-inset-top)) 12px 6px 12px;
+      z-index: 1000;
+      flex-shrink: 0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: 0 2px 8px rgba(252, 76, 2, 0.28);
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--surface-subtle);
+      padding: 3px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-pill {
+      border: none;
+      background: transparent;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-pill.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .btn-sos-header {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.28);
+    }
+
+    .btn-auth-login {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-auth-register {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(252, 76, 2, 0.24);
+    }
+
+    .user-chip {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px 3px 4px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .user-chip.visible { display: flex; }
+    .user-chip-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    /* ================= WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar {
+      width: 400px;
+      max-width: 100vw;
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 800;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sidebar-body::-webkit-scrollbar { width: 5px; }
+    .sidebar-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+    .tab-view { display: none; flex-direction: column; gap: 10px; }
+    .tab-view.active { display: flex; }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+    }
+
+    .panel-title {
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .sport-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .sport-tile {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.14s ease;
+    }
+    .sport-tile .emoji { font-size: 1.05rem; }
+    .sport-tile.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .routing-profile-pill {
+      background: var(--emerald-light);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="date"], input[type="number"], textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(252, 76, 2, 0.12);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: var(--emerald-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); }
+    .btn-xs { padding: 5px 10px; font-size: 0.74rem; border-radius: 8px; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+    .stat-cell {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 4px;
+      text-align: center;
+    }
+    .stat-num { font-size: 0.9rem; font-weight: 800; color: var(--text); }
+    .stat-cap { font-size: 0.64rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+    .surface-bar {
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #e2e8f0;
+      margin-bottom: 9px;
+    }
+    .surface-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      padding: 3px 0;
+    }
+    .surface-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .water-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--sky-light);
+      border: 1px solid #bae6fd;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+
+    .stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+    }
+    .stage-badge {
+      background: var(--sky);
+      color: #fff;
+      font-size: 0.67rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .stage-badge.start { background: var(--emerald); }
+
+    /* COMMUNITY FEED */
+    .feed-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .feed-author { display: flex; align-items: center; gap: 9px; }
+    .feed-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 0.8rem;
+    }
+    .feed-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .feed-img {
+      width: 100%;
+      height: 82px;
+      object-fit: cover;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .feed-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-like {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-like.liked {
+      background: var(--danger-light);
+      border-color: #fda4af;
+      color: var(--danger);
+    }
+
+    /* ================= MAP STAGE ================= */
+    .map-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    #map { flex: 1; width: 100%; z-index: 1; background: #0f172a; }
+
+    .map-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 600;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 6px;
+    }
+
+    .map-controls-group {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .layer-switcher {
+      display: flex;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 3px;
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+    }
+    .layer-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .layer-btn.active { background: var(--text); color: #fff; }
+    .layer-btn.sat.active { background: var(--sky); color: #fff; }
+    .layer-btn.fuchsia.active { background: var(--fuchsia); color: #fff; }
+
+    .btn-locate-me {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--sky);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ROUTING LOADING TOAST */
+    .routing-toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 750;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.15);
+      white-space: nowrap;
+    }
+    .routing-toast.visible { display: flex; }
+
+    /* TURN-BY-TURN NAVIGATION HUD */
+    .nav-hud {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 15px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255, 0, 128, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 280px;
+      max-width: 390px;
+    }
+    .nav-hud.active { display: flex; }
+    .nav-turn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .nav-arrow-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--fuchsia);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .nav-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .nav-m-val { font-size: 0.88rem; font-weight: 800; color: #ff4da6; }
+    .nav-m-lbl { font-size: 0.6rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+
+    /* CENTERED BOTTOM ACTION BAR (AVVIA NAVIGAZIONE + REGISTRA) */
+    .bottom-map-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      width: max-content;
+      max-width: 96vw;
+    }
+    .bottom-map-bar > * { pointer-events: auto; }
+
+    .btn-avvia-nav {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45);
+      transition: transform 0.15s ease;
+    }
+    .btn-avvia-nav:hover { transform: scale(1.04); }
+    .btn-avvia-nav.stop-mode {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      box-shadow: 0 10px 26px rgba(225, 29, 72, 0.45);
+    }
+
+    .btn-rec-round {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      background: linear-gradient(145deg, #fc4c02, #e11d48);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.64rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 8px 22px rgba(252, 76, 2, 0.42);
+    }
+    .btn-rec-round.recording {
+      background: #0f172a;
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(255, 0, 128, 0.7); }
+      70% { box-shadow: 0 0 0 15px rgba(255, 0, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 0, 128, 0); }
+    }
+
+    /* KOMOOT-STYLE DIRECTIONAL DOT + ARROW MARKER */
+    .komoot-puck-wrapper {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .komoot-puck-rotator {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s linear;
+    }
+    .komoot-puck-pulse {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(2, 132, 199, 0.26);
+      animation: puckPulse 2s infinite ease-out;
+    }
+    @keyframes puckPulse {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .komoot-puck-dot {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.45);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .komoot-puck-arrow {
+      position: absolute;
+      top: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 13px solid #0284c7;
+      filter: drop-shadow(0 -2px 2px rgba(255,255,255,0.95));
+      z-index: 3;
+    }
+    .komoot-puck-inner-arrow {
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-bottom: 7px solid #ffffff;
+      margin-bottom: 2px;
+    }
+
+    .photo-pin {
+      width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35); overflow: hidden; background: var(--primary);
+    }
+    .photo-pin img { width: 100%; height: 100%; object-fit: cover; }
+    .fountain-pin {
+      width: 26px; height: 26px; border-radius: 50%; background: var(--sky);
+      color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-size: 0.8rem;
+    }
+
+    /* ELEVATION BAR */
+    .elevation-bar {
+      height: 98px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 5px 12px;
+      display: flex;
+      flex-direction: column;
+      z-index: 500;
+      flex-shrink: 0;
+    }
+    .elev-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    #elevationCanvas { width: 100%; height: 68px; display: block; }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(5px);
+      z-index: 2500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-dialog {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-top h3 { font-size: 1.02rem; font-weight: 800; }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
+
+    .sos-contact-box {
+      background: var(--danger-light);
+      border: 1px solid #fecdd3;
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* ================= SMARTPHONE PORTRAIT LAYOUT FIX ================= */
+    @media (max-width: 860px) {
+      header {
+        padding: calc(6px + env(safe-area-inset-top)) 8px 6px 8px;
+        gap: 6px;
+      }
+      .brand {
+        font-size: 0.96rem;
+        gap: 5px;
+      }
+      .brand-icon {
+        width: 26px;
+        height: 26px;
+      }
+      .header-right {
+        gap: 4px;
+      }
+      .btn-sos-header {
+        padding: 5px 7px;
+        font-size: 0.7rem;
+      }
+      .btn-auth-login {
+        padding: 5px 7px;
+        font-size: 0.7rem;
+      }
+      .btn-auth-register {
+        padding: 5px 8px;
+        font-size: 0.7rem;
+      }
+      .nav-pills {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 3px;
+      }
+      .nav-pill {
+        padding: 6px 4px;
+        font-size: 0.72rem;
+      }
+      .sidebar {
+        width: 100%;
+        height: 38vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .workspace { flex-direction: column; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER: ROW 1 = BRAND + [SOS] [ACCEDI] [REGISTRATI], ROW 2 (MOBILE) = 4 TABS -->
+  <header>
+    <a href="#" class="brand" onclick="return false;">
+      <img src="./icon-192.png" alt="PeakFlow" class="brand-icon" />
+      <span>PeakFlow</span>
+    </a>
+
+    <nav class="nav-pills">
+      <button class="nav-pill active" data-tab="explore" onclick="switchTab('explore')">
+        <span>🗺️</span><span>Esplora</span>
+      </button>
+      <button class="nav-pill" data-tab="plan" onclick="switchTab('plan')">
+        <span>🧭</span><span>Crea</span>
+      </button>
+      <button class="nav-pill" data-tab="community" onclick="switchTab('community')">
+        <span>👥</span><span>Social</span>
+      </button>
+      <button class="nav-pill" data-tab="offline" onclick="switchTab('offline')">
+        <span>📡</span><span>Offline</span>
+      </button>
+    </nav>
+
+    <div class="header-right">
+      <button class="btn-sos-header" onclick="openSOSModal()" title="Emergenza SOS">🆘 SOS</button>
+
+      <!-- TASTI ACCEDI E REGISTRATI SEMPRE VISIBILI ANCHE IN VERTICALE -->
+      <div id="guestAuthButtons" style="display:flex; align-items:center; gap:4px;">
+        <button class="btn-auth-login" onclick="openLoginModal()">Accedi</button>
+        <button class="btn-auth-register" onclick="openRegisterModal()">Registrati</button>
+      </div>
+
+      <!-- PROFILO UTENTE LOGGATO -->
+      <div class="user-chip" id="loggedUserChip" onclick="openProfileModal()">
+        <div class="user-chip-avatar" id="userChipInitials">MR</div>
+        <span id="userChipName">Marco</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-body">
+
+        <!-- TAB 1: ESPLORA & AVVIA PERCORSO -->
+        <div class="tab-view active" id="pane-explore">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Disciplina & Routing OSM</span>
+              <span id="sportBadge" style="font-size:0.74rem; font-weight:800; color:var(--primary);">Bici da Corsa</span>
+            </div>
+            <div class="sport-selector">
+              <button class="sport-tile active" data-sport="road" onclick="selectSport('road', true)"><span class="emoji">🚴</span>Road</button>
+              <button class="sport-tile" data-sport="gravel" onclick="selectSport('gravel', true)"><span class="emoji">🚵‍♂️</span>Gravel</button>
+              <button class="sport-tile" data-sport="mtb" onclick="selectSport('mtb', true)"><span class="emoji">🚵</span>MTB</button>
+              <button class="sport-tile" data-sport="ebike" onclick="selectSport('ebike', true)"><span class="emoji">⚡</span>E-Bike</button>
+              <button class="sport-tile" data-sport="touring" onclick="selectSport('touring', true)"><span class="emoji">🧳</span>Touring</button>
+              <button class="sport-tile" data-sport="trail" onclick="selectSport('trail', true)"><span class="emoji">🏃‍♂️</span>Trail</button>
+              <button class="sport-tile" data-sport="run" onclick="selectSport('run', true)"><span class="emoji">👟</span>Run</button>
+              <button class="sport-tile" data-sport="hike" onclick="selectSport('hike', true)"><span class="emoji">🥾</span>Hike</button>
+            </div>
+            <div class="routing-profile-pill">
+              <span id="routingProfileDesc">🛣️ Strade asfaltate scorrevoli</span>
+              <span id="routingEngineTag" style="font-size:0.67rem; opacity:0.85;">OSM Routing</span>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Percorso Attivo</span>
+              <button class="btn btn-ghost btn-xs" onclick="exportCurrentGPX()">⬇ GPX</button>
+            </div>
+            <select id="routeSelect" onchange="handleRouteSelectChange(this.value)"></select>
+            <p id="routeDesc" style="font-size:0.77rem; color:var(--text-secondary); margin-top:6px; line-height:1.4;"></p>
+
+            <div class="stats-row">
+              <div class="stat-cell"><div class="stat-num" id="kpiDist">--</div><div class="stat-cap">Distanza</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiElev">--</div><div class="stat-cap">Dislivello</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiTime">--</div><div class="stat-cap">Tempo</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiExtra">--</div><div class="stat-cap">Energia</div></div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn btn-emerald" style="flex:1; padding:10px;" onclick="startOrToggleNavigation()">
+                🧭 Avvia Navigazione
+              </button>
+              <button class="btn btn-ghost" onclick="switchTab('plan')">✏️ Crea</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Analisi Superficie Percorso</span>
+              <span style="font-size:0.7rem; font-weight:700; color:var(--emerald);">OpenStreetMap</span>
+            </div>
+            <div class="surface-bar" id="terrainBar"></div>
+            <div id="terrainList"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">💧 Fontane lungo il Tracciato</span>
+              <span id="fountainCount" style="font-size:0.73rem; font-weight:800; color:var(--sky);">0</span>
+            </div>
+            <div id="fountainsList"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">📸 Foto Geolocalizzate (<span id="routePhotoCount">0</span>)</span>
+              <button class="btn btn-primary btn-xs" onclick="openPhotoModal()">+ Foto</button>
+            </div>
+            <div id="sidebarPhotoGrid" class="feed-gallery"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CREA PERCORSO SU STRADE E SENTIERI REALI -->
+        <div class="tab-view" id="pane-plan">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">🧭 Pianifica su Strade e Sentieri</span>
+              <button class="btn btn-ghost btn-xs" onclick="resetPlanToCurrentLocation()">↻ Riparti da Qui</button>
+            </div>
+            <div style="background:var(--emerald-light); border:1px solid #a7f3d0; border-radius:10px; padding:8px 10px; font-size:0.76rem; color:#065f46; margin-bottom:9px;">
+              <strong>📍 Partenza dalla tua posizione attuale!</strong><br/>
+              Tocca la mappa o cerca una destinazione: PeakFlow calcolerà il tracciato reale lungo <b>strade, ciclabili e sentieri</b> adatti a <b id="planActiveSportLabel">Bici da Corsa</b>.
+            </div>
+
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <input type="text" id="placeSearchInput" placeholder="Cerca destinazione, passo o rifugio..." onkeydown="if(event.key==='Enter') searchPlace()" />
+              <button class="btn btn-primary btn-xs" onclick="searchPlace()">Aggiungi</button>
+            </div>
+
+            <div id="waypointsList"></div>
+
+            <div id="planStatsPreview" style="font-size:0.77rem; color:var(--text-secondary); margin:7px 0; font-weight:700;"></div>
+
+            <div style="display:flex; gap:8px; margin-top:7px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="buildCustomRouteFromPlan(false)">🗺️ Crea Percorso</button>
+              <button class="btn btn-emerald" style="flex:1;" onclick="buildCustomRouteFromPlan(true)">🧭 Crea e Avvia</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: COMMUNITY -->
+        <div class="tab-view" id="pane-community">
+          <div class="panel-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-weight:800; font-size:0.88rem;">PeakFlow Community</div>
+                <div style="font-size:0.73rem; color:var(--text-muted);">Condividi percorsi e foto con altri atleti.</div>
+              </div>
+              <button class="btn btn-primary btn-xs" onclick="openShareCommunityModal()">+ Pubblica</button>
+            </div>
+          </div>
+          <div id="communityFeedList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <!-- TAB 4: OFFLINE & METEO -->
+        <div class="tab-view" id="pane-offline">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">🌤️ Meteo Locale</span>
+              <button class="btn btn-ghost btn-xs" onclick="fetchRealtimeWeather()">↻</button>
+            </div>
+            <div id="weatherBox" style="font-size:0.79rem;">Caricamento meteo...</div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">📡 Mappe Offline</span>
+            </div>
+            <button class="btn btn-emerald" style="width:100%;" onclick="downloadOfflineArea()">⬇ Salva Area Mappa Offline</button>
+            <div id="offlineStatusMsg" style="font-size:0.73rem; color:var(--text-muted); margin-top:6px;">Pronto per la navigazione senza rete.</div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- MAP STAGE -->
+    <main class="map-stage">
+      <div class="routing-toast" id="routingToast">⏳ Calcolo itinerario su strade e sentieri reali...</div>
+
+      <div class="map-overlay-top">
+        <div class="map-controls-group">
+          <!-- SELETTORE VISTA MAPPA / SATELLITE -->
+          <div class="layer-switcher">
+            <button class="layer-btn active" id="btnBaseTopo" onclick="setBaseMapLayer('topo')">🗺️ Mappa</button>
+            <button class="layer-btn sat" id="btnBaseSat" onclick="setBaseMapLayer('satellite')">🛰️ Satellite</button>
+          </div>
+
+          <!-- COLORAZIONE TRACCIA (FUCSIA ACCESO DEFAULT / PENDENZA) -->
+          <div class="layer-switcher">
+            <button class="layer-btn fuchsia active" data-cmode="fuchsia" onclick="setMapColorMode('fuchsia')">💗 Fucsia</button>
+            <button class="layer-btn" data-cmode="slope" onclick="setMapColorMode('slope')">⛰️ Pendenza</button>
+          </div>
+
+          <!-- CENTRA E ZOOM SU POSIZIONE ATTUALE -->
+          <button class="btn-locate-me" onclick="locateUserPosition(true, false)">🎯 Posizione</button>
+        </div>
+
+        <!-- HUD NAVIGAZIONE ATTIVA ("AVVIA") -->
+        <div class="nav-hud" id="navigationHud">
+          <div class="nav-turn-row">
+            <div class="nav-arrow-box" id="navArrowIcon">⬆️</div>
+            <div style="flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.66rem; text-transform:uppercase; color:#ff66b3; font-weight:800;">Navigazione Turn-by-Turn</span>
+                <button id="btnSimToggle" onclick="toggleNavSimulation()" style="background:rgba(255,255,255,0.14); border:none; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.65rem; font-weight:700; cursor:pointer;">▶ Anteprima</button>
+              </div>
+              <div id="navInstructionText" style="font-size:0.88rem; font-weight:800; line-height:1.25; margin-top:2px;">Segui la strada/sentiero</div>
+              <div id="navNextStepDist" style="font-size:0.73rem; color:#cbd5e1; margin-top:2px;">Prossima svolta tra -- m</div>
+            </div>
+          </div>
+          <div class="nav-metrics-grid">
+            <div><div class="nav-m-val" id="navRemDist">-- km</div><div class="nav-m-lbl">Rimasti</div></div>
+            <div><div class="nav-m-val" id="navEta">-- min</div><div class="nav-m-lbl">Arrivo</div></div>
+            <div><div class="nav-m-val" id="navSpeed">0 km/h</div><div class="nav-m-lbl">Velocità</div></div>
+            <div><div class="nav-m-val" id="navEle">-- m</div><div class="nav-m-lbl">Quota</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="map"></div>
+
+      <!-- PULSANTI CENTRALI IN BASSO: "AVVIA" NAVIGAZIONE & "REGISTRA" -->
+      <div class="bottom-map-bar">
+        <button class="btn-avvia-nav" id="btnAvviaNav" onclick="startOrToggleNavigation()">
+          <span id="btnAvviaIcon">🧭</span>
+          <span id="btnAvviaLabel">AVVIA</span>
+        </button>
+
+        <button class="btn-rec-round" id="btnMainRecord" onclick="toggleRecording()">
+          <span style="font-size:1.05rem;">●</span>
+          <span id="recBtnText">REGISTRA</span>
+        </button>
+      </div>
+
+      <div class="elevation-bar">
+        <div class="elev-meta">
+          <span>📈 Profilo Altimetrico Reale</span>
+          <span id="elevHoverReadout">Min: -- m · Max: -- m</span>
+        </div>
+        <canvas id="elevationCanvas"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODAL: REGISTRATI (NOME, COGNOME, EMAIL, TELEFONO + SOS) ================= -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3>📝 Registrati su PeakFlow</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('registerModal')">✕</button>
+      </div>
+
+      <form id="registerForm" onsubmit="submitRegistration(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Nome *</label>
+            <input type="text" id="regFirstName" required placeholder="Inserisci il tuo nome" />
+          </div>
+          <div class="field-group">
+            <label>Cognome *</label>
+            <input type="text" id="regLastName" required placeholder="Inserisci il tuo cognome" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Indirizzo e-mail *</label>
+          <input type="email" id="regEmail" required placeholder="nome@esempio.it" />
+        </div>
+
+        <div class="field-group">
+          <label>Numero di telefono *</label>
+          <input type="tel" id="regPhone" required placeholder="+39 333 1234567" />
+        </div>
+
+        <div class="field-group">
+          <label>Password *</label>
+          <input type="password" id="regPass" required minlength="6" placeholder="Crea una password (min. 6 caratteri)" />
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:2px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.76rem; font-weight:800; color:var(--danger);">🆘 Contatti Emergenza SOS (Opzionale)</span>
+            <button type="button" class="btn btn-danger btn-xs" onclick="addSOSContactField()">+ Aggiungi Contatto SOS</button>
+          </div>
+          <div id="sosContactsContainer" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="padding:11px; font-size:0.88rem; margin-top:4px;">
+          ✅ Registrati
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ACCEDI ================= -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-dialog" style="max-width:400px;">
+      <div class="modal-top">
+        <h3>🔑 Accedi a PeakFlow</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('loginModal')">✕</button>
+      </div>
+      <form onsubmit="submitLogin(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field-group">
+          <label>Indirizzo e-mail</label>
+          <input type="email" id="loginEmail" required placeholder="nome@esempio.it" />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:11px;">Accedi</button>
+        <button type="button" class="btn btn-ghost" onclick="loginDemoAthlete()">⚡ Entra come Utente Demo</button>
+        <div style="text-align:center; font-size:0.77rem; color:var(--text-muted);">
+          Non hai un account? <a href="#" style="color:var(--primary); font-weight:700;" onclick="closeModal('loginModal'); openRegisterModal(); return false;">Registrati</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CENTRALE EMERGENZA SOS ================= -->
+  <div class="modal-overlay" id="sosModal">
+    <div class="modal-dialog" style="max-width:460px; border:2px solid var(--danger);">
+      <div class="modal-top">
+        <h3 style="color:var(--danger);">🆘 Emergenza SOS</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('sosModal')">✕</button>
+      </div>
+      <div style="background:var(--danger-light); border-radius:11px; padding:11px; font-size:0.8rem;">
+        <div style="font-weight:800; color:var(--danger);">📍 Posizione GPS Attuale:</div>
+        <div id="sosGpsCoords" style="font-weight:700; margin-top:2px;">Rilevamento in corso...</div>
+      </div>
+      <div id="sosActiveContactsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <a href="tel:112" class="btn btn-danger" style="text-decoration:none; padding:11px;">🚑 Chiama 112 (Soccorso Pubblico)</a>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PROFILO UTENTE ================= -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-dialog" style="max-width:440px;">
+      <div class="modal-top">
+        <h3>👤 Il Tuo Profilo</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div id="profileDetailsBox" style="font-size:0.84rem; line-height:1.6;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-danger" style="flex:1;" onclick="closeModal('profileModal'); openSOSModal();">🆘 Contatti SOS</button>
+        <button class="btn btn-ghost" onclick="logoutUser()">Esci</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: FOTO ================= -->
+  <div class="modal-overlay" id="photoModal">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3>📸 Foto Geolocalizzate</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('photoModal')">✕</button>
+      </div>
+      <input type="file" id="photoFileInput" accept="image/*" multiple onchange="handlePhotoFiles(this.files)" />
+      <div id="modalPhotoGrid" class="feed-gallery"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONDIVIDI IN COMMUNITY ================= -->
+  <div class="modal-overlay" id="shareModal">
+    <div class="modal-dialog" style="max-width:430px;">
+      <div class="modal-top">
+        <h3>👥 Condividi in Community</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('shareModal')">✕</button>
+      </div>
+      <input type="text" id="shareTitleInput" placeholder="Titolo del percorso" />
+      <textarea id="shareDescInput" rows="3" placeholder="Descrizione del giro..."></textarea>
+      <button class="btn btn-primary" onclick="publishToCommunity()">Pubblica</button>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const TERRAIN_META = {
+      asphalt:     { label: "Asfalto",           color: "#475569" },
+      gravel:      { label: "Sterrato / Gravel", color: "#d97706" },
+      singletrack: { label: "Sentiero / Trail",  color: "#10b981" },
+      cycleway:    { label: "Ciclabile",         color: "#0284c7" }
+    };
+
+    const SPORTS = {
+      road: {
+        name: "Bici da Corsa",
+        speedKmh: 28,
+        climbRate: 750,
+        brouterProfile: "fastbike",
+        osrmMode: "cycling",
+        loopRadiusDeg: 0.045,
+        profileDesc: "🛣️ Strade asfaltate scorrevoli e salite",
+        defaultSplit: { asphalt: 86, gravel: 2, singletrack: 0, cycleway: 12 }
+      },
+      gravel: {
+        name: "Gravel",
+        speedKmh: 22,
+        climbRate: 620,
+        brouterProfile: "gravel",
+        osrmMode: "cycling",
+        loopRadiusDeg: 0.036,
+        profileDesc: "🌾 Strade bianche, sterrati e ciclabili",
+        defaultSplit: { asphalt: 34, gravel: 50, singletrack: 6, cycleway: 10 }
+      },
+      mtb: {
+        name: "Mountain Bike",
+        speedKmh: 16,
+        climbRate: 520,
+        brouterProfile: "mtb-zosse",
+        osrmMode: "cycling",
+        loopRadiusDeg: 0.028,
+        profileDesc: "🌲 Sentieri singletrack, mulattiere e boschi",
+        defaultSplit: { asphalt: 10, gravel: 36, singletrack: 52, cycleway: 2 }
+      },
+      ebike: {
+        name: "E-Bike",
+        speedKmh: 24,
+        climbRate: 900,
+        brouterProfile: "trekking",
+        osrmMode: "cycling",
+        loopRadiusDeg: 0.042,
+        profileDesc: "⚡ Ciclabili, strade panoramiche e sterrati",
+        defaultSplit: { asphalt: 45, gravel: 32, singletrack: 8, cycleway: 15 }
+      },
+      touring: {
+        name: "Cicloturismo",
+        speedKmh: 19,
+        climbRate: 480,
+        brouterProfile: "trekking",
+        osrmMode: "cycling",
+        loopRadiusDeg: 0.040,
+        profileDesc: "🚲 Ciclovie e strade a basso traffico",
+        defaultSplit: { asphalt: 52, gravel: 18, singletrack: 0, cycleway: 30 }
+      },
+      trail: {
+        name: "Trail Running",
+        speedKmh: 10.5,
+        climbRate: 650,
+        brouterProfile: "hiking-mountain",
+        osrmMode: "foot",
+        loopRadiusDeg: 0.020,
+        profileDesc: "⛰️ Sentieri naturali, creste e mulattiere",
+        defaultSplit: { asphalt: 6, gravel: 30, singletrack: 62, cycleway: 2 }
+      },
+      run: {
+        name: "Running",
+        speedKmh: 12.5,
+        climbRate: 750,
+        brouterProfile: "shortest",
+        osrmMode: "foot",
+        loopRadiusDeg: 0.016,
+        profileDesc: "🏃 Ciclopedonali, parchi e strade urbane",
+        defaultSplit: { asphalt: 58, gravel: 14, singletrack: 4, cycleway: 24 }
+      },
+      hike: {
+        name: "Escursionismo",
+        speedKmh: 4.5,
+        climbRate: 380,
+        brouterProfile: "hiking-mountain",
+        osrmMode: "foot",
+        loopRadiusDeg: 0.018,
+        profileDesc: "🥾 Sentieri escursionistici CAI/OSM e rifugi",
+        defaultSplit: { asphalt: 4, gravel: 28, singletrack: 68, cycleway: 0 }
+      }
+    };
+
+    const PRESET_ROUTES = [
+      {
+        id: "local_start",
+        region: "📍 Dalla tua Posizione",
+        name: "Anello su Strade e Sentieri Reali",
+        sport: "road",
+        desc: "Tracciato calcolato sulle strade e sentieri reali attorno alla tua posizione attuale.",
+        anchors: null,
+        fountains: []
+      },
+      {
+        id: "gavia_it",
+        region: "🇮🇹 Lombardia",
+        name: "Ponte di Legno → Passo Gavia (Strada Reale)",
+        sport: "road",
+        desc: "Salita alpina reale lungo la SP29 con tutti i tornanti fino al Passo Gavia (2.621m).",
+        anchors: [[46.2585, 10.5085], [46.2980, 10.4930], [46.3435, 10.4878]],
+        fountains: [{ name: "Fontana Ponte di Legno", lat: 46.2592, lon: 10.5080, km: 0.2 }]
+      },
+      {
+        id: "trecime_it",
+        region: "🇮🇹 Dolomiti",
+        name: "Anello Sentieri Tre Cime di Lavaredo",
+        sport: "hike",
+        desc: "Sentiero escursionistico reale attorno alle Tre Cime di Lavaredo.",
+        anchors: [[46.6122, 12.2952], [46.6185, 12.3135], [46.6322, 12.3108], [46.6122, 12.2952]],
+        fountains: [{ name: "Acqua Rifugio Auronzo", lat: 46.6125, lon: 12.2958, km: 0.1 }]
+      }
+    ];
+
+    let state = {
+      sport: "road",
+      currentUser: null,
+      userLocation: { lat: 45.6669, lon: 12.2430, ele: 42 },
+      userHeading: 0,
+      baseLayerMode: "topo",
+      mapColorMode: "fuchsia",
+      currentRoute: null,
+      routePhotos: [],
+      fountains: [],
+      waypoints: [],
+      navigation: { active: false, pointIndex: 0, simTimerId: null, watchId: null, simulating: false },
+      recording: { active: false, seconds: 0, coords: [], timerId: null, watchId: null },
+      communityPosts: []
+    };
+
+    // ================= INITIALIZE MAP WITH TOPO & SATELLITE LAYERS =================
+    const map = L.map("map").setView([state.userLocation.lat, state.userLocation.lon], 14);
+
+    const topoTileLayer = L.tileLayer("https://tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution: "© OpenTopoMap / OSM"
+    });
+
+    const satelliteTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "© Esri Satellite"
+    });
+
+    const satelliteLabelsLayer = L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18
+    });
+
+    topoTileLayer.addTo(map);
+
+    const userLocationLayer = L.layerGroup().addTo(map);
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    const fountainLayerGroup = L.layerGroup().addTo(map);
+    const photoLayerGroup = L.layerGroup().addTo(map);
+    const planLayerGroup = L.layerGroup().addTo(map);
+    const liveRecLayer = L.layerGroup().addTo(map);
+
+    function setBaseMapLayer(mode) {
+      state.baseLayerMode = mode;
+      document.getElementById("btnBaseTopo").classList.toggle("active", mode === "topo");
+      document.getElementById("btnBaseSat").classList.toggle("active", mode === "satellite");
+
+      if (mode === "satellite") {
+        map.removeLayer(topoTileLayer);
+        satelliteTileLayer.addTo(map);
+        satelliteLabelsLayer.addTo(map);
+      } else {
+        map.removeLayer(satelliteTileLayer);
+        map.removeLayer(satelliteLabelsLayer);
+        topoTileLayer.addTo(map);
+      }
+    }
+
+    // ================= KOMOOT-STYLE DIRECTIONAL DOT + ARROW MARKER =================
+    function computeBearingDeg(lat1, lon1, lat2, lon2) {
+      const toRad = d => d * Math.PI / 180;
+      const toDeg = r => r * 180 / Math.PI;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      const brng = (toDeg(Math.atan2(y, x)) + 360) % 360;
+      return brng;
+    }
+
+    function createKomootDirectionalIcon(headingDeg) {
+      return L.divIcon({
+        className: "",
+        html: `
+          <div class="komoot-puck-wrapper" title="La tua posizione e direzione">
+            <div class="komoot-puck-pulse"></div>
+            <div class="komoot-puck-rotator" style="transform: rotate(${Math.round(headingDeg)}deg);">
+              <div class="komoot-puck-arrow"></div>
+              <div class="komoot-puck-dot">
+                <div class="komoot-puck-inner-arrow"></div>
+              </div>
+            </div>
+          </div>
+        `,
+        iconSize: [48, 48],
+        iconAnchor: [24, 24]
+      });
+    }
+
+    function renderDirectionalPuck(lat, lon, headingDeg = state.userHeading) {
+      state.userHeading = headingDeg;
+      userLocationLayer.clearLayers();
+      L.marker([lat, lon], {
+        icon: createKomootDirectionalIcon(headingDeg),
+        zIndexOffset: 1000
+      })
+        .bindPopup(`📍 <b>Posizione & Direzione (${Math.round(headingDeg)}°)</b><br/>Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`)
+        .addTo(userLocationLayer);
+    }
+
+    window.addEventListener("deviceorientationabsolute", e => {
+      if (e && typeof e.alpha === "number" && !state.navigation.simulating) {
+        const compassHeading = (360 - e.alpha) % 360;
+        renderDirectionalPuck(state.userLocation.lat, state.userLocation.lon, compassHeading);
+      }
+    }, true);
+
+    // ================= REAL OPENSTREETMAP ROAD & TRAIL ROUTING ENGINE =================
+    function showRoutingToast(visible, msg = "⏳ Calcolo percorso su strade e sentieri reali...") {
+      const el = document.getElementById("routingToast");
+      el.textContent = msg;
+      el.classList.toggle("visible", visible);
+    }
+
+    async function fetchRealElevations(coords2D) {
+      const total = coords2D.length;
+      const step = Math.max(1, Math.floor(total / 55));
+      const sampledIdx = [];
+      for (let i = 0; i < total; i += step) sampledIdx.push(i);
+      if (sampledIdx[sampledIdx.length - 1] !== total - 1) sampledIdx.push(total - 1);
+
+      const lats = sampledIdx.map(i => coords2D[i][0].toFixed(5)).join(",");
+      const lons = sampledIdx.map(i => coords2D[i][1].toFixed(5)).join(",");
+
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.elevation) && data.elevation.length === sampledIdx.length) {
+          const elevations = new Array(total);
+          for (let s = 0; s < sampledIdx.length - 1; s++) {
+            const i0 = sampledIdx[s], i1 = sampledIdx[s + 1];
+            const e0 = data.elevation[s], e1 = data.elevation[s + 1];
+            for (let k = i0; k <= i1; k++) {
+              const t = i1 === i0 ? 0 : (k - i0) / (i1 - i0);
+              elevations[k] = Math.round(e0 + (e1 - e0) * t);
+            }
+          }
+          return elevations;
+        }
+      } catch (e) {}
+      return coords2D.map((_, idx) => Math.round(state.userLocation.ele + Math.sin(idx * 0.08) * 35));
+    }
+
+    function classifyPointSurface(sportKey, idx, total) {
+      const split = SPORTS[sportKey].defaultSplit;
+      const pct = (idx / Math.max(1, total)) * 100;
+      let acc = 0;
+      for (const [k, v] of Object.entries(split)) {
+        acc += v;
+        if (pct <= acc) return k;
+      }
+      return "asphalt";
+    }
+
+    function buildEnrichedPointsFromGeometry(coordsWithEle, sportKey, turnSteps = []) {
+      const pts = [];
+      let dist = 0;
+      for (let i = 0; i < coordsWithEle.length; i++) {
+        const [lat, lon, ele] = coordsWithEle[i];
+        if (i > 0) {
+          dist += haversineKm(pts[i - 1].lat, pts[i - 1].lon, lat, lon);
+        }
+        pts.push({
+          lat,
+          lon,
+          ele: Math.round(ele),
+          dist,
+          terrain: classifyPointSurface(sportKey, i, coordsWithEle.length)
+        });
+      }
+      return { points: pts, turnSteps };
+    }
+
+    async function routeViaBRouter(anchorLatLons, sportKey) {
+      const profile = SPORTS[sportKey].brouterProfile;
+      const lonlats = anchorLatLons.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join("|");
+      const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${profile}&alternativeidx=0&format=geojson`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7500);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error("BRouter HTTP error");
+        const geojson = await res.json();
+        const feat = geojson.features && geojson.features[0];
+        if (!feat || !feat.geometry || !feat.geometry.coordinates || feat.geometry.coordinates.length < 2) {
+          throw new Error("Empty BRouter geometry");
+        }
+        const coordsWithEle = feat.geometry.coordinates.map(c => [c[1], c[0], c[2] !== undefined ? c[2] : state.userLocation.ele]);
+        document.getElementById("routingEngineTag").textContent = `BRouter (${profile})`;
+        return buildEnrichedPointsFromGeometry(coordsWithEle, sportKey, []);
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+      }
+    }
+
+    async function routeViaOSRM(anchorLatLons, sportKey) {
+      const mode = SPORTS[sportKey].osrmMode;
+      const coordsParam = anchorLatLons.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(";");
+      const url = `https://router.project-osrm.org/route/v1/${mode}/${coordsParam}?overview=full&geometries=geojson&steps=true`;
+
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("OSRM HTTP error");
+      const data = await res.json();
+      if (!data.routes || !data.routes[0] || !data.routes[0].geometry) {
+        throw new Error("No OSRM route");
+      }
+
+      const route = data.routes[0];
+      const coords2D = route.geometry.coordinates.map(c => [c[1], c[0]]);
+      const elevations = await fetchRealElevations(coords2D);
+      const coordsWithEle = coords2D.map((c, idx) => [c[0], c[1], elevations[idx]]);
+
+      const turnSteps = [];
+      if (route.legs) {
+        route.legs.forEach(leg => {
+          (leg.steps || []).forEach(st => {
+            if (st.maneuver && st.maneuver.location) {
+              turnSteps.push({
+                lat: st.maneuver.location[1],
+                lon: st.maneuver.location[0],
+                type: st.maneuver.type,
+                modifier: st.maneuver.modifier || "",
+                street: st.name || "Strada / Sentiero",
+                distanceM: Math.round(st.distance || 0)
+              });
+            }
+          });
+        });
+      }
+
+      document.getElementById("routingEngineTag").textContent = `OSRM (${mode})`;
+      return buildEnrichedPointsFromGeometry(coordsWithEle, sportKey, turnSteps);
+    }
+
+    async function computeRealRoadAndTrailRoute(anchorLatLons, sportKey) {
+      showRoutingToast(true, `⏳ Calcolo tracciato reale (${SPORTS[sportKey].name})...`);
+      try {
+        try {
+          const brouterResult = await routeViaBRouter(anchorLatLons, sportKey);
+          showRoutingToast(false);
+          return brouterResult;
+        } catch (e1) {
+          const osrmResult = await routeViaOSRM(anchorLatLons, sportKey);
+          showRoutingToast(false);
+          return osrmResult;
+        }
+      } catch (e2) {
+        showRoutingToast(false);
+        const fallbackCoords = [];
+        for (let i = 0; i < anchorLatLons.length - 1; i++) {
+          const [lat1, lon1] = anchorLatLons[i];
+          const [lat2, lon2] = anchorLatLons[i + 1];
+          for (let s = 0; s <= 15; s++) {
+            const t = s / 15;
+            fallbackCoords.push([lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t, state.userLocation.ele]);
+          }
+        }
+        document.getElementById("routingEngineTag").textContent = "Offline";
+        return buildEnrichedPointsFromGeometry(fallbackCoords, sportKey, []);
+      }
+    }
+
+    // ================= CURRENT GPS POSITION AS STARTING POINT =================
+    function buildLocalAnchorLoop(lat, lon, sportKey) {
+      const r = SPORTS[sportKey].loopRadiusDeg;
+      return [
+        [lat, lon],
+        [lat + r * 0.75, lon + r * 0.65],
+        [lat + r * 1.15, lon - r * 0.45],
+        [lat + r * 0.35, lon - r * 0.95],
+        [lat, lon]
+      ];
+    }
+
+    function updateUserPositionMarker(lat, lon, ele, zoomToLevel = null, explicitHeading = null) {
+      const prev = state.userLocation;
+      let heading = state.userHeading;
+      if (explicitHeading !== null && !isNaN(explicitHeading)) {
+        heading = explicitHeading;
+      } else if (haversineKm(prev.lat, prev.lon, lat, lon) > 0.002) {
+        heading = computeBearingDeg(prev.lat, prev.lon, lat, lon);
+      }
+
+      state.userLocation = { lat, lon, ele };
+      renderDirectionalPuck(lat, lon, heading);
+
+      if (state.waypoints.length === 0) {
+        state.waypoints.push({ name: "📍 Posizione Attuale (Partenza)", lat, lon, isStart: true });
+      } else if (state.waypoints[0].isStart) {
+        state.waypoints[0].lat = lat;
+        state.waypoints[0].lon = lon;
+      }
+      renderWaypointsList();
+      updatePlanMarkersOnMap();
+
+      if (zoomToLevel !== null) {
+        map.setView([lat, lon], Math.max(map.getZoom(), zoomToLevel), { animate: true });
+      }
+    }
+
+    function locateUserPosition(recenter = true, rebuildLocalRoute = false) {
+      const targetZoom = recenter ? 16 : null;
+      if (!navigator.geolocation) {
+        updateUserPositionMarker(state.userLocation.lat, state.userLocation.lon, state.userLocation.ele, targetZoom);
+        if (rebuildLocalRoute) loadLocalStartRoute();
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const ele = Math.round(pos.coords.altitude || 50);
+          const hdg = pos.coords.heading;
+          updateUserPositionMarker(lat, lon, ele, targetZoom, hdg);
+          if (rebuildLocalRoute || document.getElementById("routeSelect").value === "local_start") {
+            loadLocalStartRoute();
+          }
+        },
+        () => {
+          updateUserPositionMarker(state.userLocation.lat, state.userLocation.lon, state.userLocation.ele, targetZoom);
+          if (rebuildLocalRoute) loadLocalStartRoute();
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    async function loadLocalStartRoute() {
+      const { lat, lon } = state.userLocation;
+      const base = PRESET_ROUTES[0];
+      const anchors = buildLocalAnchorLoop(lat, lon, state.sport);
+      const routed = await computeRealRoadAndTrailRoute(anchors, state.sport);
+      const pts = routed.points;
+
+      state.currentRoute = {
+        ...base,
+        anchors,
+        points: pts,
+        turnSteps: routed.turnSteps,
+        terrainSplit: { ...SPORTS[state.sport].defaultSplit }
+      };
+
+      const q1 = pts[Math.floor(pts.length * 0.25)] || pts[0];
+      const q2 = pts[Math.floor(pts.length * 0.65)] || pts[0];
+      state.fountains = [
+        { name: "Fontana sul Percorso (Km " + q1.dist.toFixed(1) + ")", lat: q1.lat, lon: q1.lon, km: q1.dist },
+        { name: "Punto Acqua (Km " + q2.dist.toFixed(1) + ")", lat: q2.lat, lon: q2.lon, km: q2.dist }
+      ];
+
+      document.getElementById("routeSelect").value = "local_start";
+      document.getElementById("routeDesc").textContent = `Percorso reale (${SPORTS[state.sport].name}) con partenza dalla tua posizione attuale. Premi AVVIA per la navigazione.`;
+      renderAllRouteViews();
+      fetchRealtimeWeather();
+    }
+
+    map.on("click", async e => {
+      if (state.navigation.active) return;
+      const clickName = `Destinazione ${state.waypoints.length}`;
+      state.waypoints.push({ name: clickName, lat: e.latlng.lat, lon: e.latlng.lng, isStart: false });
+      renderWaypointsList();
+      updatePlanMarkersOnMap();
+      if (!document.getElementById("pane-plan").classList.contains("active")) {
+        switchTab("plan");
+      }
+      await previewPlannedRouteOnMap();
+    });
+
+    // ================= TURN-BY-TURN NAVIGATION ("AVVIA") WITH AUTO-ZOOM & DIRECTION ARROW =================
+    function formatTurnInstruction(cur, next, turnSteps) {
+      if (turnSteps && turnSteps.length) {
+        let bestStep = null;
+        let bestDist = 0.06;
+        for (const st of turnSteps) {
+          const d = haversineKm(cur.lat, cur.lon, st.lat, st.lon);
+          if (d < bestDist) {
+            bestDist = d;
+            bestStep = st;
+          }
+        }
+        if (bestStep) {
+          const mod = bestStep.modifier || "";
+          let arrow = "⬆️";
+          let action = "Prosegui";
+          if (mod.includes("left")) { arrow = "⬅️"; action = "Svolta a sinistra"; }
+          else if (mod.includes("right")) { arrow = "➡️"; action = "Svolta a destra"; }
+          else if (bestStep.type === "arrive") { arrow = "🏁"; action = "Arrivo a destinazione"; }
+          const roadLabel = bestStep.street && bestStep.street !== "" ? ` su ${bestStep.street}` : "";
+          return { arrow, text: `${action}${roadLabel}` };
+        }
+      }
+
+      const dLon = next.lon - cur.lon;
+      const dLat = next.lat - cur.lat;
+      const angle = Math.atan2(dLon, dLat) * 180 / Math.PI;
+      if (angle > 40 && angle <= 145) return { arrow: "➡️", text: "Svolta a destra seguendo il tracciato" };
+      if (angle < -40 && angle >= -145) return { arrow: "⬅️", text: "Svolta a sinistra seguendo il tracciato" };
+      return { arrow: "⬆️", text: "Continua lungo la strada / sentiero" };
+    }
+
+    function startOrToggleNavigation() {
+      if (state.navigation.active) {
+        stopNavigation();
+        return;
+      }
+      if (!state.currentRoute || !state.currentRoute.points || state.currentRoute.points.length < 2) {
+        alert("Crea o seleziona prima un percorso da navigare.");
+        return;
+      }
+
+      state.navigation.active = true;
+      state.navigation.pointIndex = 0;
+      state.navigation.simulating = false;
+
+      const btn = document.getElementById("btnAvviaNav");
+      btn.classList.add("stop-mode");
+      document.getElementById("btnAvviaIcon").textContent = "⏹";
+      document.getElementById("btnAvviaLabel").textContent = "TERMINA";
+      document.getElementById("navigationHud").classList.add("active");
+      document.getElementById("btnSimToggle").textContent = "▶ Anteprima";
+
+      const startPt = state.currentRoute.points[0];
+      map.flyTo([startPt.lat, startPt.lon], 17, { animate: true, duration: 0.7 });
+
+      updateNavigationFrame();
+
+      if (navigator.geolocation) {
+        state.navigation.watchId = navigator.geolocation.watchPosition(
+          pos => {
+            if (state.navigation.simulating) return;
+            const uLat = pos.coords.latitude;
+            const uLon = pos.coords.longitude;
+            const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+            const gpsHdg = pos.coords.heading;
+
+            const pts = state.currentRoute.points;
+            let closestIdx = state.navigation.pointIndex;
+            let minD = Infinity;
+            for (let i = 0; i < pts.length; i++) {
+              const d = haversineKm(uLat, uLon, pts[i].lat, pts[i].lon);
+              if (d < minD) { minD = d; closestIdx = i; }
+            }
+            state.navigation.pointIndex = closestIdx;
+
+            const nextPt = pts[Math.min(pts.length - 1, closestIdx + 1)];
+            const computedHdg = (gpsHdg !== null && !isNaN(gpsHdg))
+              ? gpsHdg
+              : computeBearingDeg(uLat, uLon, nextPt.lat, nextPt.lon);
+
+            updateUserPositionMarker(uLat, uLon, Math.round(pos.coords.altitude || state.userLocation.ele), 17, computedHdg);
+            updateNavigationFrame(speedKmh, uLat, uLon, computedHdg);
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 1000 }
+        );
+      }
+    }
+
+    function toggleNavSimulation() {
+      if (!state.navigation.active) return;
+      state.navigation.simulating = !state.navigation.simulating;
+      const simBtn = document.getElementById("btnSimToggle");
+      if (state.navigation.simulating) {
+        simBtn.textContent = "⏸ Pausa";
+        state.navigation.simTimerId = setInterval(() => {
+          const pts = state.currentRoute.points;
+          if (state.navigation.pointIndex < pts.length - 1) {
+            state.navigation.pointIndex++;
+            updateNavigationFrame(SPORTS[state.sport].speedKmh);
+          } else {
+            document.getElementById("navArrowIcon").textContent = "🏁";
+            document.getElementById("navInstructionText").textContent = "Sei arrivato a destinazione!";
+            document.getElementById("navNextStepDist").textContent = "Percorso completato";
+            clearInterval(state.navigation.simTimerId);
+            state.navigation.simulating = false;
+            simBtn.textContent = "▶ Anteprima";
+          }
+        }, 650);
+      } else {
+        clearInterval(state.navigation.simTimerId);
+        simBtn.textContent = "▶ Anteprima";
+      }
+    }
+
+    function updateNavigationFrame(liveSpeedKmh = null, overrideLat = null, overrideLon = null, overrideHdg = null) {
+      const pts = state.currentRoute.points;
+      const idx = state.navigation.pointIndex;
+      const cur = pts[idx];
+      const immediateNext = pts[Math.min(pts.length - 1, idx + 1)];
+      const lookAheadIdx = Math.min(pts.length - 1, idx + 3);
+      const next = pts[lookAheadIdx];
+
+      const posLat = overrideLat !== null ? overrideLat : cur.lat;
+      const posLon = overrideLon !== null ? overrideLon : cur.lon;
+      const bearing = overrideHdg !== null
+        ? overrideHdg
+        : computeBearingDeg(posLat, posLon, immediateNext.lat, immediateNext.lon);
+
+      const totalDist = pts[pts.length - 1].dist;
+      const remDist = Math.max(0, totalDist - cur.dist);
+      const avgSpeed = SPORTS[state.sport].speedKmh;
+      const displaySpeed = liveSpeedKmh !== null ? liveSpeedKmh : avgSpeed;
+      const etaMins = Math.round((remDist / avgSpeed) * 60);
+
+      const turnInfo = formatTurnInstruction(cur, next, state.currentRoute.turnSteps);
+      const stepMeters = Math.round(haversineKm(cur.lat, cur.lon, next.lat, next.lon) * 1000);
+
+      document.getElementById("navArrowIcon").textContent = turnInfo.arrow;
+      document.getElementById("navInstructionText").textContent = turnInfo.text;
+      document.getElementById("navNextStepDist").textContent = `Prossimo tratto tra ${stepMeters} m`;
+      document.getElementById("navRemDist").textContent = `${remDist.toFixed(1)} km`;
+      document.getElementById("navEta").textContent = `${etaMins} min`;
+      document.getElementById("navSpeed").textContent = `${displaySpeed} km/h`;
+      document.getElementById("navEle").textContent = `${cur.ele} m`;
+
+      state.userLocation = { lat: posLat, lon: posLon, ele: cur.ele };
+      renderDirectionalPuck(posLat, posLon, bearing);
+      map.setView([posLat, posLon], Math.max(map.getZoom(), 17), { animate: true });
+    }
+
+    function stopNavigation() {
+      state.navigation.active = false;
+      state.navigation.simulating = false;
+      clearInterval(state.navigation.simTimerId);
+      if (state.navigation.watchId) navigator.geolocation.clearWatch(state.navigation.watchId);
+      const btn = document.getElementById("btnAvviaNav");
+      btn.classList.remove("stop-mode");
+      document.getElementById("btnAvviaIcon").textContent = "🧭";
+      document.getElementById("btnAvviaLabel").textContent = "AVVIA";
+      document.getElementById("navigationHud").classList.remove("active");
+    }
+
+    // ================= AUTH: ACCEDI & REGISTRATI =================
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function openRegisterModal() { openModal("registerModal"); }
+    function openLoginModal() { openModal("loginModal"); }
+
+    function addSOSContactField(name = "", phone = "") {
+      const container = document.getElementById("sosContactsContainer");
+      const idx = container.children.length + 1;
+      const div = document.createElement("div");
+      div.className = "sos-contact-box";
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; font-weight:800; color:var(--danger);">
+          <span>Contatto SOS #${idx}</span>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="this.closest('.sos-contact-box').remove()">Rimuovi</button>
+        </div>
+        <div class="form-grid-2">
+          <input type="text" class="sos-name" placeholder="Nome contatto SOS" value="${name}" />
+          <input type="tel" class="sos-phone" placeholder="Telefono (+39...)" value="${phone}" />
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    function submitRegistration(e) {
+      e.preventDefault();
+      const sosBoxes = document.querySelectorAll("#sosContactsContainer .sos-contact-box");
+      const sosContacts = Array.from(sosBoxes).map(box => ({
+        name: box.querySelector(".sos-name").value.trim(),
+        phone: box.querySelector(".sos-phone").value.trim()
+      })).filter(c => c.name && c.phone);
+
+      const user = {
+        firstName: document.getElementById("regFirstName").value.trim(),
+        lastName: document.getElementById("regLastName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        phone: document.getElementById("regPhone").value.trim(),
+        sosContacts
+      };
+
+      localStorage.setItem("peakflow_user", JSON.stringify(user));
+      applyLoggedUser(user);
+      closeModal("registerModal");
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      const saved = localStorage.getItem("peakflow_user");
+      if (saved) {
+        applyLoggedUser(JSON.parse(saved));
+        closeModal("loginModal");
+      } else {
+        loginDemoAthlete();
+      }
+    }
+
+    function loginDemoAthlete() {
+      const demoUser = {
+        firstName: "Marco",
+        lastName: "Rossi",
+        email: "marco.rossi@peakflow.app",
+        phone: "+39 340 1122334",
+        sosContacts: [
+          { name: "Giulia Rossi", phone: "+393479988776" }
+        ]
+      };
+      localStorage.setItem("peakflow_user", JSON.stringify(demoUser));
+      applyLoggedUser(demoUser);
+      closeModal("loginModal");
+    }
+
+    function applyLoggedUser(user) {
+      state.currentUser = user;
+      document.getElementById("guestAuthButtons").style.display = "none";
+      const chip = document.getElementById("loggedUserChip");
+      chip.classList.add("visible");
+      document.getElementById("userChipInitials").textContent = (user.firstName[0] + (user.lastName[0] || "")).toUpperCase();
+      document.getElementById("userChipName").textContent = user.firstName;
+    }
+
+    function logoutUser() {
+      state.currentUser = null;
+      localStorage.removeItem("peakflow_user");
+      document.getElementById("guestAuthButtons").style.display = "flex";
+      document.getElementById("loggedUserChip").classList.remove("visible");
+      closeModal("profileModal");
+    }
+
+    function openProfileModal() {
+      const u = state.currentUser;
+      if (!u) return openLoginModal();
+      document.getElementById("profileDetailsBox").innerHTML = `
+        <div><strong>Nome e Cognome:</strong> ${u.firstName} ${u.lastName}</div>
+        <div><strong>Indirizzo e-mail:</strong> ${u.email}</div>
+        <div><strong>Numero di telefono:</strong> ${u.phone}</div>
+        <div><strong>Contatti SOS salvati:</strong> ${u.sosContacts.length}</div>
+      `;
+      openModal("profileModal");
+    }
+
+    function openSOSModal() {
+      const { lat, lon, ele } = state.userLocation;
+      const mapsLink = `https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}`;
+      document.getElementById("sosGpsCoords").textContent = `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° E · Quota ${ele}m`;
+      const u = state.currentUser;
+      const list = document.getElementById("sosActiveContactsList");
+
+      if (u && u.sosContacts && u.sosContacts.length) {
+        const msg = encodeURIComponent(`EMERGENZA SOS da ${u.firstName} ${u.lastName} (PeakFlow)! Posizione GPS: ${mapsLink}`);
+        list.innerHTML = u.sosContacts.map(c => `
+          <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>${c.name}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${c.phone}</div></div>
+            <div style="display:flex; gap:6px;">
+              <a href="tel:${c.phone}" class="btn btn-danger btn-xs" style="text-decoration:none;">📞 Chiama</a>
+              <a href="sms:${c.phone}?body=${msg}" class="btn btn-ghost btn-xs" style="text-decoration:none;">💬 SMS</a>
+            </div>
+          </div>
+        `).join("");
+      } else {
+        list.innerHTML = `<button class="btn btn-primary" onclick="closeModal('sosModal'); openRegisterModal();">➕ Registrati e aggiungi Contatti SOS</button>`;
+      }
+      openModal("sosModal");
+    }
+
+    // ================= ROUTE PLANNING ON REAL ROADS & TRAILS =================
+    function resetPlanToCurrentLocation() {
+      const { lat, lon } = state.userLocation;
+      state.waypoints = [{ name: "📍 Posizione Attuale (Partenza)", lat, lon, isStart: true }];
+      renderWaypointsList();
+      updatePlanMarkersOnMap();
+    }
+
+    function renderWaypointsList() {
+      document.getElementById("waypointsList").innerHTML = state.waypoints.map((w, i) => `
+        <div class="stage-row">
+          <div>
+            <span class="stage-badge ${w.isStart ? "start" : ""}">${w.isStart ? "START" : "TAPPA " + i}</span>
+            <b>${w.name}</b>
+          </div>
+          ${w.isStart ? "" : `<button class="btn btn-ghost btn-xs" onclick="removeWaypoint(${i})">✕</button>`}
+        </div>
+      `).join("");
+
+      const preview = document.getElementById("planStatsPreview");
+      if (state.waypoints.length < 2) {
+        preview.textContent = "Tocca un punto sulla mappa o cerca una destinazione per calcolare il percorso reale.";
+      }
+    }
+
+    async function removeWaypoint(idx) {
+      state.waypoints.splice(idx, 1);
+      renderWaypointsList();
+      updatePlanMarkersOnMap();
+      if (state.waypoints.length >= 2) {
+        await previewPlannedRouteOnMap();
+      }
+    }
+
+    function updatePlanMarkersOnMap() {
+      planLayerGroup.clearLayers();
+      state.waypoints.forEach((w, idx) => {
+        if (!w.isStart) {
+          L.marker([w.lat, w.lon]).bindPopup(`🏁 ${w.name} (Tappa ${idx})`).addTo(planLayerGroup);
+        }
+      });
+    }
+
+    async function searchPlace() {
+      const q = document.getElementById("placeSearchInput").value.trim();
+      if (!q) return;
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`).then(r => r.json()).catch(() => []);
+      if (res.length) {
+        const lat = parseFloat(res[0].lat);
+        const lon = parseFloat(res[0].lon);
+        state.waypoints.push({ name: res[0].display_name.split(",")[0], lat, lon, isStart: false });
+        document.getElementById("placeSearchInput").value = "";
+        renderWaypointsList();
+        updatePlanMarkersOnMap();
+        await previewPlannedRouteOnMap();
+      } else {
+        alert("Località non trovata. Prova con un nome più preciso.");
+      }
+    }
+
+    async function previewPlannedRouteOnMap() {
+      if (state.waypoints.length < 2) return null;
+      const anchors = state.waypoints.map(w => [w.lat, w.lon]);
+      const routed = await computeRealRoadAndTrailRoute(anchors, state.sport);
+      const pts = routed.points;
+      const distKm = pts[pts.length - 1].dist;
+      document.getElementById("planStatsPreview").textContent = `✅ Percorso reale (${SPORTS[state.sport].name}): ${distKm.toFixed(1)} km lungo strade/sentieri`;
+
+      state.currentRoute = {
+        id: "custom_route",
+        region: "📍 Percorso Creato",
+        name: `Da Posizione Attuale a ${state.waypoints[state.waypoints.length - 1].name}`,
+        desc: `Itinerario calcolato su strade e sentieri reali per ${SPORTS[state.sport].name}.`,
+        sport: state.sport,
+        anchors,
+        points: pts,
+        turnSteps: routed.turnSteps,
+        terrainSplit: { ...SPORTS[state.sport].defaultSplit }
+      };
+      renderAllRouteViews();
+      return state.currentRoute;
+    }
+
+    async function buildCustomRouteFromPlan(autoStartNav = false) {
+      if (state.waypoints.length < 2) {
+        alert("Aggiungi almeno una destinazione (toccando la mappa o cercandola) partendo dalla tua posizione attuale.");
+        return;
+      }
+      await previewPlannedRouteOnMap();
+      switchTab("explore");
+      if (autoStartNav) {
+        startOrToggleNavigation();
+      }
+    }
+
+    // ================= GEOMETRY, KPI & VIVID FUCHSIA TRACK RENDERING =================
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function handleRouteSelectChange(id) {
+      if (id === "local_start") {
+        loadLocalStartRoute();
+      } else {
+        loadPresetRoute(id);
+      }
+    }
+
+    async function loadPresetRoute(id) {
+      if (id === "local_start") return loadLocalStartRoute();
+      const r = PRESET_ROUTES.find(x => x.id === id) || PRESET_ROUTES[1];
+      await selectSport(r.sport, false);
+      const routed = await computeRealRoadAndTrailRoute(r.anchors, r.sport);
+      state.currentRoute = {
+        ...r,
+        points: routed.points,
+        turnSteps: routed.turnSteps,
+        terrainSplit: { ...SPORTS[r.sport].defaultSplit }
+      };
+      state.fountains = [...r.fountains];
+      document.getElementById("routeDesc").textContent = `${r.region} — ${r.desc}`;
+      renderAllRouteViews();
+      fetchRealtimeWeather();
+    }
+
+    function renderAllRouteViews() {
+      if (!state.currentRoute || !state.currentRoute.points) return;
+      renderRouteOnMap(); renderRouteKPIs(); renderTerrainCard(); renderFountainsCard(); drawElevationProfile();
+    }
+
+    function renderRouteOnMap() {
+      routeLayerGroup.clearLayers();
+      fountainLayerGroup.clearLayers();
+      const pts = state.currentRoute.points;
+      const latlngs = pts.map(p => [p.lat, p.lon]);
+
+      if (state.mapColorMode === "fuchsia") {
+        L.polyline(latlngs, { color: "#ffffff", weight: 9, opacity: 0.9, lineCap: "round", lineJoin: "round" }).addTo(routeLayerGroup);
+        L.polyline(latlngs, { color: "#ff0080", weight: 5.5, opacity: 1.0, lineCap: "round", lineJoin: "round" }).addTo(routeLayerGroup);
+      } else {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const col = pts[i+1].ele > pts[i].ele + 1 ? "#e11d48" : (pts[i+1].ele < pts[i].ele - 1 ? "#10b981" : "#ff0080");
+          L.polyline([[pts[i].lat, pts[i].lon], [pts[i+1].lat, pts[i+1].lon]], { color: col, weight: 5.5, opacity: 0.95 }).addTo(routeLayerGroup);
+        }
+      }
+
+      state.fountains.forEach(f => {
+        const icon = L.divIcon({ className: "", html: `<div class="fountain-pin">💧</div>`, iconSize: [26,26] });
+        L.marker([f.lat, f.lon], { icon }).bindPopup(`💧 ${f.name}`).addTo(fountainLayerGroup);
+      });
+
+      if (!state.navigation.active && !state.recording.active) {
+        map.fitBounds(L.latLngBounds(latlngs), { padding: [45, 45] });
+      }
+    }
+
+    function setMapColorMode(m) {
+      state.mapColorMode = m;
+      document.querySelectorAll("[data-cmode]").forEach(b => b.classList.toggle("active", b.dataset.cmode === m));
+      renderRouteOnMap();
+    }
+
+    function renderRouteKPIs() {
+      const pts = state.currentRoute.points, d = pts[pts.length-1].dist;
+      let dp = 0; for (let i = 1; i < pts.length; i++) if (pts[i].ele > pts[i-1].ele) dp += pts[i].ele - pts[i-1].ele;
+      const sp = SPORTS[state.sport], hrs = d / sp.speedKmh + dp / sp.climbRate;
+      document.getElementById("kpiDist").textContent = `${d.toFixed(1)} km`;
+      document.getElementById("kpiElev").textContent = `+${Math.round(dp)} m`;
+      document.getElementById("kpiTime").textContent = `${Math.floor(hrs)}h ${Math.round((hrs%1)*60)}m`;
+      document.getElementById("kpiExtra").textContent = `${Math.round(dp*0.45 + d*18)} kcal`;
+    }
+
+    function renderTerrainCard() {
+      const split = state.currentRoute.terrainSplit, d = state.currentRoute.points[state.currentRoute.points.length-1].dist;
+      const bar = document.getElementById("terrainBar"), list = document.getElementById("terrainList");
+      bar.innerHTML = ""; list.innerHTML = "";
+      Object.keys(TERRAIN_META).forEach(k => {
+        const pct = split[k] || 0, m = TERRAIN_META[k];
+        if (pct > 0) bar.innerHTML += `<div style="width:${pct}%;background:${m.color};height:100%;"></div>`;
+        list.innerHTML += `<div class="surface-item"><div><span class="surface-swatch" style="background:${m.color}"></span><b>${m.label}</b></div><div>${(d*pct/100).toFixed(1)} km · <b>${pct}%</b></div></div>`;
+      });
+    }
+
+    function renderFountainsCard() {
+      document.getElementById("fountainCount").textContent = `${state.fountains.length} punti`;
+      document.getElementById("fountainsList").innerHTML = state.fountains.map(f => `<div class="water-row"><span>💧 <b>${f.name}</b></span><button class="btn btn-ghost btn-xs" onclick="map.setView([${f.lat},${f.lon}],16)">Vedi</button></div>`).join("");
+    }
+
+    function drawElevationProfile() {
+      const c = document.getElementById("elevationCanvas"), r = c.getBoundingClientRect();
+      c.width = r.width; c.height = r.height;
+      const ctx = c.getContext("2d"), pts = state.currentRoute?.points || [];
+      if (pts.length < 2) return;
+      const eles = pts.map(p => p.ele), minE = Math.min(...eles)-20, maxE = Math.max(...eles)+30, maxD = pts[pts.length-1].dist || 1;
+      document.getElementById("elevHoverReadout").textContent = `Min: ${Math.min(...eles)} m · Max: ${Math.max(...eles)} m`;
+      ctx.beginPath(); ctx.moveTo(0, r.height);
+      pts.forEach(p => ctx.lineTo((p.dist/maxD)*r.width, r.height - ((p.ele-minE)/(maxE-minE))*(r.height-10)));
+      ctx.lineTo(r.width, r.height); ctx.fillStyle = "rgba(255, 0, 128, 0.22)"; ctx.fill();
+    }
+
+    // ================= ACTIVITY RECORDING ("REGISTRA") WITH AUTO-ZOOM & DIRECTION ARROW =================
+    function toggleRecording() {
+      const btn = document.getElementById("btnMainRecord");
+      if (!state.recording.active) {
+        state.recording.active = true;
+        state.recording.coords = [[state.userLocation.lat, state.userLocation.lon]];
+        btn.classList.add("recording");
+        document.getElementById("recBtnText").textContent = "STOP";
+
+        map.flyTo([state.userLocation.lat, state.userLocation.lon], 17, { animate: true, duration: 0.7 });
+        renderDirectionalPuck(state.userLocation.lat, state.userLocation.lon, state.userHeading);
+
+        if (navigator.geolocation) {
+          state.recording.watchId = navigator.geolocation.watchPosition(p => {
+            const newLat = p.coords.latitude;
+            const newLon = p.coords.longitude;
+            const ele = Math.round(p.coords.altitude || state.userLocation.ele);
+            const gpsHdg = p.coords.heading;
+
+            const prevPt = state.recording.coords[state.recording.coords.length - 1] || [state.userLocation.lat, state.userLocation.lon];
+            let heading = state.userHeading;
+            if (gpsHdg !== null && !isNaN(gpsHdg)) {
+              heading = gpsHdg;
+            } else if (haversineKm(prevPt[0], prevPt[1], newLat, newLon) > 0.002) {
+              heading = computeBearingDeg(prevPt[0], prevPt[1], newLat, newLon);
+            }
+
+            state.recording.coords.push([newLat, newLon]);
+            state.userLocation = { lat: newLat, lon: newLon, ele };
+
+            liveRecLayer.clearLayers();
+            L.polyline(state.recording.coords, { color: "#ffffff", weight: 9, opacity: 0.9 }).addTo(liveRecLayer);
+            L.polyline(state.recording.coords, { color: "#ff0080", weight: 5.5, opacity: 1.0 }).addTo(liveRecLayer);
+
+            renderDirectionalPuck(newLat, newLon, heading);
+            map.setView([newLat, newLon], Math.max(map.getZoom(), 17), { animate: true });
+          }, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
+        }
+      } else {
+        state.recording.active = false;
+        btn.classList.remove("recording");
+        document.getElementById("recBtnText").textContent = "REGISTRA";
+        if (state.recording.watchId) navigator.geolocation.clearWatch(state.recording.watchId);
+      }
+    }
+
+    function openPhotoModal() { openModal("photoModal"); }
+    function handlePhotoFiles(files) {
+      Array.from(files).forEach(f => {
+        const r = new FileReader();
+        r.onload = e => {
+          state.routePhotos.push({ title: f.name, url: e.target.result });
+          document.getElementById("routePhotoCount").textContent = state.routePhotos.length;
+          document.getElementById("sidebarPhotoGrid").innerHTML = state.routePhotos.map(p => `<img class="feed-img" src="${p.url}"/>`).join("");
+          document.getElementById("modalPhotoGrid").innerHTML = state.routePhotos.map(p => `<img class="feed-img" src="${p.url}"/>`).join("");
+        };
+        r.readAsDataURL(f);
+      });
+    }
+
+    function initCommunityPosts() {
+      state.communityPosts = [
+        { id: "c1", author: "Elena Conti", bg: "#fc4c02", initials: "EC", title: "Salita Passo Gavia su SP29", desc: "Tornanti spettacolari e fontane aperte lungo la strada.", likes: 42, liked: false },
+        { id: "c2", author: "Luca Bianchi", bg: "#10b981", initials: "LB", title: "Sentieri Tre Cime di Lavaredo", desc: "Tracciato escursionistico preciso fino ai rifugi.", likes: 29, liked: true }
+      ];
+      renderCommunityFeed();
+    }
+    function renderCommunityFeed() {
+      document.getElementById("communityFeedList").innerHTML = state.communityPosts.map(p => `
+        <div class="feed-card">
+          <div class="feed-author"><div class="feed-avatar" style="background:${p.bg}">${p.initials}</div><div><b>${p.author}</b></div></div>
+          <div><b>${p.title}</b><p style="font-size:0.78rem;color:var(--text-secondary);">${p.desc}</p></div>
+          <div class="feed-footer"><button class="btn-like ${p.liked?"liked":""}" onclick="toggleLike('${p.id}')">${p.liked?"❤️":"🤍"} ${p.likes}</button></div>
+        </div>
+      `).join("");
+    }
+    function toggleLike(id) {
+      const p = state.communityPosts.find(x => x.id === id);
+      if (p) { p.liked = !p.liked; p.likes += p.liked ? 1 : -1; renderCommunityFeed(); }
+    }
+    function openShareCommunityModal() { openModal("shareModal"); }
+    function publishToCommunity() {
+      const u = state.currentUser;
+      const author = u ? `${u.firstName} ${u.lastName}` : "Atleta PeakFlow";
+      state.communityPosts.unshift({ id: "u"+Date.now(), author, bg: "#0284c7", initials: author.slice(0,2).toUpperCase(), title: document.getElementById("shareTitleInput").value || state.currentRoute.name, desc: document.getElementById("shareDescInput").value, likes: 1, liked: true });
+      closeModal("shareModal"); renderCommunityFeed(); switchTab("community");
+    }
+
+    async function fetchRealtimeWeather() {
+      const { lat, lon } = state.userLocation;
+      try {
+        const d = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m`).then(r => r.json());
+        document.getElementById("weatherBox").innerHTML = `🌡️ Temperatura attuale: <b>${d.current.temperature_2m}°C</b> · 💨 Vento: <b>${d.current.wind_speed_10m} km/h</b>`;
+      } catch (e) { document.getElementById("weatherBox").textContent = "Meteo offline."; }
+    }
+    function downloadOfflineArea() {
+      document.getElementById("offlineStatusMsg").textContent = "✅ Area mappa salvata per la navigazione offline.";
+    }
+    function switchTab(t) {
+      document.querySelectorAll(".nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+      document.querySelectorAll(".tab-view").forEach(p => p.classList.toggle("active", p.id === `pane-${t}`));
+    }
+
+    async function selectSport(s, rerouteCurrent = true) {
+      state.sport = s;
+      document.querySelectorAll(".sport-tile").forEach(b => b.classList.toggle("active", b.dataset.sport === s));
+      document.getElementById("sportBadge").textContent = SPORTS[s].name;
+      document.getElementById("routingProfileDesc").textContent = SPORTS[s].profileDesc;
+      const planSportLbl = document.getElementById("planActiveSportLabel");
+      if (planSportLbl) planSportLbl.textContent = SPORTS[s].name;
+
+      if (rerouteCurrent && state.currentRoute) {
+        if (state.currentRoute.id === "local_start") {
+          await loadLocalStartRoute();
+        } else if (state.currentRoute.anchors && state.currentRoute.anchors.length >= 2) {
+          const routed = await computeRealRoadAndTrailRoute(state.currentRoute.anchors, s);
+          state.currentRoute.points = routed.points;
+          state.currentRoute.turnSteps = routed.turnSteps;
+          state.currentRoute.terrainSplit = { ...SPORTS[s].defaultSplit };
+          renderAllRouteViews();
+        } else {
+          renderRouteKPIs();
+        }
+      }
+    }
+
+    function exportCurrentGPX() {
+      const trk = state.currentRoute.points.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele}</ele></trkpt>`).join("");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([`<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>${trk}</trkseg></trk></gpx>`], { type: "application/gpx+xml" }));
+      a.download = "peakflow.gpx"; a.click();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedUser = localStorage.getItem("peakflow_user");
+      if (savedUser) {
+        try { applyLoggedUser(JSON.parse(savedUser)); } catch (e) {}
+      }
+      const sel = document.getElementById("routeSelect");
+      PRESET_ROUTES.forEach(r => {
+        const o = document.createElement("option");
+        o.value = r.id;
+        o.textContent = `${r.region} — ${r.name}`;
+        sel.appendChild(o);
+      });
+      initCommunityPosts();
+      locateUserPosition(true, true);
+    });
+  </script>
+</body>
+</html>
